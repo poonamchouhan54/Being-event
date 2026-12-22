@@ -1,0 +1,39 @@
+name: Update beIN Live M3U
+
+on:
+  workflow_dispatch:
+  repository_dispatch:
+    types: [update_bein_live]
+  schedule:
+    - cron: "*/5 * * * *"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          pip install requests beautifulsoup4 playwright
+          playwright install chromium
+
+      - name: Run scraper
+        run: python update_bein_live.py
+
+      - name: Commit & push M3U
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add bein_live.m3u
+          git diff --cached --quiet || git commit -m "Update bein_live.m3u"
+          git push
